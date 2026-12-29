@@ -26,9 +26,14 @@ const write = <K extends T>(t: K, rows: Tables[K][]) => {
 };
 export async function list<K extends T>(t: K): Promise<Tables[K][]> {
   if (!supabase) return [...read(t)].sort((a: any, b: any) => t === 'services' ? a.sort_order - b.sort_order : b.created_at.localeCompare(a.created_at));
-  const {data, error} = await supabase.from(t).select('*').order(t === 'services' ? 'sort_order' : 'created_at', {ascending: t === 'services'});
-  if (error) throw error;
-  return data as Tables[K][];
+  try {
+    const {data, error} = await supabase.from(t).select('*').order(t === 'services' ? 'sort_order' : 'created_at', {ascending: t === 'services'});
+    if (error) throw error;
+    return data as Tables[K][];
+  } catch (error) {
+    console.error(`[Supabase] Read failed for ${t}.`, error);
+    throw error;
+  }
 }
 export async function save<K extends T>(t: K, row: Partial<Tables[K]> & {id?: string}) {
   const {id, ...body} = row;
@@ -39,14 +44,30 @@ export async function save<K extends T>(t: K, row: Partial<Tables[K]> & {id?: st
     return;
   }
   // Pa .select() te insert: vizitorët nuk kanë të drejtë leximi mbi kërkesat
-  if (!id) { const {error} = await supabase.from(t).insert(body as any); if (error) throw error; return; }
-  const {data, error} = await supabase.from(t).update(body as any).eq('id', id).select('id');
-  if (error || !data.length) throw error ?? new Error('Nuk keni leje për këtë ndryshim.');
+  try {
+    if (!id) {
+      const {error} = await supabase.from(t).insert(body as any);
+      if (error) throw error;
+      return;
+    }
+    const {data, error} = await supabase.from(t).update(body as any).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) throw new Error('Nuk u gjet asnjë rresht për ndryshim; kontrolloni politikat e Supabase.');
+  } catch (error) {
+    console.error(`[Supabase] Save failed for ${t}.`, error);
+    throw error;
+  }
 }
 export async function remove(t: T, id: string) {
   if (!supabase) return write(t, read(t).filter(r => r.id !== id));
-  const {data, error} = await supabase.from(t).delete().eq('id', id).select('id');
-  if (error || !data.length) throw error ?? new Error('Nuk keni leje për fshirje.');
+  try {
+    const {data, error} = await supabase.from(t).delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) throw new Error('Nuk u gjet asnjë rresht për fshirje; kontrolloni politikat e Supabase.');
+  } catch (error) {
+    console.error(`[Supabase] Delete failed for ${t}.`, error);
+    throw error;
+  }
 }
 export const photosOf = (p: Partial<Project>) => [p.image_url, ...(p.gallery_urls ?? [])].filter(Boolean) as string[];
 const BUCKET = 'project-images';

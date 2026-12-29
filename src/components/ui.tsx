@@ -7,6 +7,18 @@ export function Modal({children, onClose, wide}: {children: ReactNode; onClose: 
 export type Run = (job: () => Promise<unknown>, ok: string) => Promise<boolean>;
 export type Ask = (question: string, yes: () => void) => void;
 export type Toast = (text: string, ok?: boolean) => void;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+export function formatError(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (isRecord(error)) {
+    const parts = [error.message, error.details, error.hint].filter((part): part is string => typeof part === 'string' && !!part.trim());
+    if (typeof error.code === 'string' && error.code) parts.push(`Code: ${error.code}`);
+    if (parts.length) return parts.join(' — ');
+  }
+  return error instanceof Error && error.message ? error.message : 'Veprimi dështoi.';
+}
 export function useFeedback(reload: () => Promise<void>) {
   const [toasts, setToasts] = useState<{id: number; text: string; ok: boolean}[]>([]);
   const [confirm, setConfirm] = useState<{question: string; yes: () => void} | null>(null);
@@ -16,8 +28,15 @@ export function useFeedback(reload: () => Promise<void>) {
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4500);
   };
   const run: Run = async (job, ok) => {
-    try { await job(); toast(ok); await reload().catch(() => toast('Rifreskoni faqen për të parë ndryshimet.', false)); return true; }
-    catch (e: any) { toast(e.message || 'Veprimi dështoi.', false); return false; }
+    try {
+      await job();
+      toast(ok);
+      await reload().catch(error => toast(`Ndryshimet u ruajtën, por të dhënat nuk u rifreskuan: ${formatError(error)}`, false));
+      return true;
+    } catch (error) {
+      toast(formatError(error), false);
+      return false;
+    }
   };
   const ask: Ask = (question, yes) => setConfirm({question, yes});
   const view = <>
