@@ -7,8 +7,8 @@ import ProjectsManager from '../components/admin/ProjectsManager';
 import QuotesInbox from '../components/admin/QuotesInbox';
 import ServicesEditor from '../components/admin/ServicesEditor';
 import type {Project, QuoteRequest, Service} from '../types/database';
-// Fjalëkalimi demo vlen vetëm pa Supabase. Në build prodhimi pa env, hyrja mbetet e mbyllur.
-const demoPass = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || (import.meta.env.DEV ? 'modeli-demo' : '');
+// Fjalëkalimi demo vlen vetëm pa Supabase; variabla e mjedisit mund ta zëvendësojë.
+const demoPass = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'modeli-dpz';
 export default function AdminDashboard() {
   const [authed, setAuthed] = useState(false), [msg, setMsg] = useState('');
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function AdminDashboard() {
   }
   if (!authed) return <form onSubmit={login} className="glass mx-auto mt-24 grid max-w-sm gap-3 p-6">
     <h1 className="text-2xl font-bold">Hyrje në panel</h1>
-    {supabase ? <input className="field" name="email" type="email" required placeholder="Email"/> : <p className="text-sm text-oak">Modaliteti demo: të dhënat ruhen vetëm në këtë shfletues.{import.meta.env.DEV && !import.meta.env.VITE_DEMO_ADMIN_PASSWORD && ' Fjalëkalimi: modeli-demo'}</p>}
+    {supabase ? <input className="field" name="email" type="email" required placeholder="Email"/> : <p className="text-sm text-oak">Modaliteti demo: të dhënat ruhen vetëm në këtë shfletues.{import.meta.env.DEV && !import.meta.env.VITE_DEMO_ADMIN_PASSWORD && ' Fjalëkalimi: modeli-dpz'}</p>}
     <input className="field" name="password" type="password" required placeholder="Fjalëkalimi"/>
     <button className="btn">Hyr</button><p role="alert">{msg}</p>
     {supabase && <button type="button" className="underline" onClick={() => supabase!.auth.signOut()}>Dil nga llogaria</button>}
