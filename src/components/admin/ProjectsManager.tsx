@@ -2,7 +2,7 @@ import {useEffect, useState, type FormEvent} from 'react';
 import {Pencil, Trash2, Star, ArrowLeft, ArrowRight, Loader2, Upload} from 'lucide-react';
 import {save, remove, upload, removeFiles, photosOf} from '../../lib/db';
 import type {Project, Category} from '../../types/database';
-import type {Run, Ask, Toast} from '../ui';
+import {formatError, type Run, type Ask, type Toast} from '../ui';
 const empty: Partial<Project> = {title: '', category: 'Sportele & Zyra', description: '', material_specs: '', featured: false};
 export default function ProjectsManager({projects, adding, run, ask, toast}: {projects: Project[]; adding: number; run: Run; ask: Ask; toast: Toast}) {
   const [form, setForm] = useState<Partial<Project> | null>(null);
@@ -11,7 +11,7 @@ export default function ProjectsManager({projects, adding, run, ask, toast}: {pr
   const busy = !!progress || saving;
   const open = (p: Partial<Project>) => { if (form) return toast('Ruajeni ose anuloni formularin e hapur.', false); setForm(p); setPhotos(photosOf(p)); };
   useEffect(() => { if (adding && !form) open(empty); }, [adding]);
-  const close = (unused: string[]) => { removeFiles(unused).catch(() => toast('Disa foto nuk u fshinë nga Storage.', false)); setForm(null); setPhotos([]); setAdded([]); setUrl(''); };
+  const close = (unused: string[]) => { removeFiles(unused).catch(error => toast(`Disa foto nuk u fshinë nga Storage: ${formatError(error)}`, false)); setForm(null); setPhotos([]); setAdded([]); setUrl(''); };
   async function addFiles(files: File[], replace?: string) {
     if (busy) return;
     for (const [n, file] of files.entries()) {
@@ -21,7 +21,7 @@ export default function ProjectsManager({projects, adding, run, ask, toast}: {pr
         setAdded(a => [...a, r.url]);
         setPhotos(x => replace ? x.map(u => u === replace ? r.url : u) : [...x, r.url]);
         toast(r.local ? 'Fotoja u shtua lokalisht (pa Storage).' : 'Fotoja u ngarkua.');
-      } catch (e: any) { toast(e.message, false); }
+      } catch (error) { toast(formatError(error), false); }
     }
     setProgress('');
   }

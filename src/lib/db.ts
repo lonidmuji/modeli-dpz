@@ -83,15 +83,29 @@ export async function upload(file: File): Promise<{url: string; local: boolean}>
   if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name}: më e madhe se 5 MB.`);
   if (supabase) {
     const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${file.type.split('/')[1]}`;
-    const {error} = await supabase.storage.from(BUCKET).upload(path, file);
+    let error;
+    try {
+      ({error} = await supabase.storage.from(BUCKET).upload(path, file));
+    } catch (error) {
+      console.error(`[Supabase] Storage upload failed for ${BUCKET}.`, error);
+      throw error;
+    }
     if (!error) return {url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, local: false};
-    if (!/bucket not found/i.test(error.message)) throw error;
+    if (!/bucket not found/i.test(error.message)) {
+      console.error(`[Supabase] Storage upload failed for ${BUCKET}.`, error);
+      throw error;
+    }
   }
   return {url: await toDataUrl(file), local: true};
 }
 export async function removeFiles(urls: string[]) {
   const paths = urls.filter(u => u.includes(`/${BUCKET}/`)).map(u => u.split(`/${BUCKET}/`)[1]);
   if (!supabase || !paths.length) return;
-  const {error} = await supabase.storage.from(BUCKET).remove(paths);
-  if (error) throw error;
+  try {
+    const {error} = await supabase.storage.from(BUCKET).remove(paths);
+    if (error) throw error;
+  } catch (error) {
+    console.error(`[Supabase] Storage delete failed for ${BUCKET}.`, error);
+    throw error;
+  }
 }

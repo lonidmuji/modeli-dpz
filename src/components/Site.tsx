@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {Menu, X, Phone, Mail, MapPin, Clock, Layers} from 'lucide-react';
 import {list, photosOf} from '../lib/db';
 import Lightbox from './Lightbox';
+import {formatError} from './ui';
 import type {Project, Service} from '../types/database';
 import QuoteForm from './QuoteForm';
 const nav = [['Kryefaqja','top'],['Shërbimet','sherbimet'],['Projektet','projektet'],['Makineritë','makinerite'],['Kontakt','kontakt']];
@@ -11,7 +12,7 @@ export default function Site() {
   const [open, setOpen] = useState(false), [filter, setFilter] = useState(filters[0]);
   const [projects, setProjects] = useState<Project[]>([]), [services, setServices] = useState<Service[]>([]), [error, setError] = useState('');
   const [viewing, setViewing] = useState<Project | null>(null);
-  useEffect(() => { Promise.all([list('projects'), list('services')]).then(([p, s]) => { setProjects(p); setServices(s); }).catch(() => setError('Të dhënat nuk u ngarkuan. Rifreskoni faqen.')); }, []);
+  useEffect(() => { Promise.all([list('projects'), list('services')]).then(([p, s]) => { setProjects(p); setServices(s); }).catch(error => setError(`Të dhënat nuk u ngarkuan: ${formatError(error)}`)); }, []);
   const shown = projects.filter(p => filter === filters[0] || p.category === filter).sort((a, b) => +b.featured - +a.featured);
   const links = <>{nav.map(([l, h]) => <a key={h} href={'#' + h} onClick={() => setOpen(false)} className="hover:text-oak">{l}</a>)}</>;
   return <div id="top">
